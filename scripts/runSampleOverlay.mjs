@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { GoogleGenAI } from "@google/genai";
 import { checkCoverage } from "./checkCoverage.mjs";
-
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) {
   console.error("Missing GEMINI_API_KEY in environment.");
@@ -71,8 +71,11 @@ const responseSchema = {
   },
 };
 
-const response = await ai.models.generateContent({
-  model: "gemini-2.5-flash",
+let response;
+for (let attempt = 1; attempt <= 4; attempt++) {
+  try {
+    response = await ai.models.generateContent({
+  model: "gemini-3.5-flash-lite",
   contents: JSON.stringify(sampleUnit),
   config: {
     systemInstruction: systemPrompt,
@@ -80,6 +83,16 @@ const response = await ai.models.generateContent({
     responseSchema,
   },
 });
+    break;
+  } catch (err) {
+    const msg = String(err?.message || err || "");
+    const isTransient = err?.status === 503 || err?.status === 429 || msg.includes("503") || msg.includes("429") || msg.includes("UNAVAILABLE");
+    if (attempt === 4 || !isTransient) throw err;
+    const waitMs = attempt * 2000 + Math.floor(Math.random() * 400);
+    console.warn(`Transient error (attempt ${attempt}/3), retrying in ${waitMs}ms...`);
+    await sleep(waitMs);
+  }
+}
 
 const overlayOutput = JSON.parse(response.text);
 const coverageReport = checkCoverage(sampleUnit.topics, overlayOutput);

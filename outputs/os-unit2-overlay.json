@@ -1,0 +1,48 @@
+{
+  "subject": "Operating Systems",
+  "unit": "Unit 2 - Process Scheduling",
+  "source_order_locked": true,
+  "coverage": {
+    "input_count": 4,
+    "output_count": 4,
+    "missing_titles": []
+  },
+  "topics": [
+    {
+      "index": 1,
+      "original_title": "FCFS Scheduling",
+      "core_summary": "First-Come, First-Served executes processes in the exact order they arrive in the ready queue. It is a non-preemptive algorithm susceptible to the convoy effect.",
+      "ai_lens": "AI workload dispatchers analyze historical arrival bursts to predict job sizes, preventing lightweight interactive LLM queries from getting trapped behind heavy batch fine-tuning jobs.",
+      "failure_mode": "Blindly applying FCFS to asynchronous API request queues can cause severe head-of-line blocking when a single long-running inference task stalls all subsequent fast responses.",
+      "micro_lab": "Write a 5-minute Python script simulating an FCFS queue with varying burst times and calculate the average waiting time.",
+      "exam_bridge": "Classic question: Calculate total waiting time for a given set of processes under FCFS. AI-verification check: Feed the process arrival times and burst times to an LLM, then write a programmatic assertion to verify if its calculated waiting time matches the algorithmic reality."
+    },
+    {
+      "index": 2,
+      "original_title": "SJF and SRTF",
+      "core_summary": "Shortest Job First and Shortest Remaining Time First prioritize processes with the smallest CPU burst requirements, minimizing average waiting time but requiring prior knowledge of burst lengths.",
+      "ai_lens": "Machine learning models are frequently used to predict upcoming task execution durations based on historical telemetry, enabling predictive SJF scheduling in cloud container orchestration.",
+      "failure_mode": "Model hallucination or inaccurate execution-time prediction can lead to misprioritization, where long-running jobs masquerade as short ones, degrading system responsiveness.",
+      "micro_lab": "Implement a basic Shortest Remaining Time First scheduler in Python and test it against a dynamically updating list of incoming processes.",
+      "exam_bridge": "Classic question: Prove that SJF yields the minimum average waiting time for a given set of static processes. AI-verification check: Ask an AI assistant to generate edge-case process sets where SRTF causes starvation for longer tasks."
+    },
+    {
+      "index": 3,
+      "original_title": "Round Robin",
+      "core_summary": "Round Robin assigns a fixed time quantum to every process in a cyclic order, ensuring fairness and good response times for interactive systems at the cost of context-switching overhead.",
+      "ai_lens": "AI-driven adaptive schedulers dynamically tune the time quantum size based on real-time system load and process behavior classification (I/O bound vs. CPU bound).",
+      "failure_mode": "Stale data or sluggish feedback loops in adaptive quantum tuning can oscillate between excessive context-switching overhead and poor interactive responsiveness.",
+      "micro_lab": "Build a Round Robin queue simulator with a configurable time quantum and track the total number of context switches.",
+      "exam_bridge": "Classic question: Determine the completion order and average turnaround time for a Round Robin schedule with a specific quantum. AI-verification check: Use an LLM to trace the ready queue state step-by-step and write a script to validate its trace."
+    },
+    {
+      "index": 4,
+      "original_title": "Priority Scheduling & Starvation",
+      "core_summary": "Priority scheduling executes processes based on assigned priority levels, which can lead to indefinite blocking or starvation of low-priority tasks unless mitigated by techniques like aging.",
+      "ai_lens": "Modern AI clusters use priority queues combined with aging algorithms to balance high-priority urgent model inference against background data preprocessing tasks.",
+      "failure_mode": "Bias in static priority assignment rules can permanently starve critical system maintenance tasks or specific user tiers under heavy continuous load.",
+      "micro_lab": "Add an aging mechanism to a basic priority queue in Python and verify that a low-priority task eventually executes after a set threshold.",
+      "exam_bridge": "Classic question: Explain how aging solves the convoy or starvation problem in priority scheduling. AI-verification check: Have an LLM generate a multi-level priority queue scenario and audit its solution for potential deadlock or starvation bugs."
+    }
+  ]
+}
