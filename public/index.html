@@ -29,7 +29,7 @@
 
   <div id="chat">
     <div class="msg bot">
-      <strong>Namaste!</strong> Koi bhi OS Unit 2 topic ya sawaal likhein (jaise <em>FCFS</em>, <em>SJF</em>, <em>Round Robin</em>, <em>Priority</em>).
+      <strong>Namaste!</strong> Koi bhi OS Unit 2 topic ya sawaal likhein.
       <div class="chips" id="chips" style="margin-top:10px;"></div>
     </div>
   </div>
@@ -40,7 +40,6 @@
   </form>
 
   <script>
-    let topics = [];
     let startTime = null;
     const logs = [];
 
@@ -53,7 +52,7 @@
     fetch('./os-unit2-overlay.json')
       .then(r => r.json())
       .then(d => {
-        topics = Array.isArray(d) ? d : (d.topics || []);
+        const topics = Array.isArray(d) ? d : (d.topics || []);
         const chips = document.getElementById('chips');
         topics.forEach(t => {
           const b = document.createElement('button');
@@ -82,32 +81,30 @@
       chat.scrollTop = chat.scrollHeight;
     }
 
-    function sendPrompt(q) {
+    async function sendPrompt(q) {
       if (!startTime) startTime = Date.now();
       addMsg(q, 'user');
-      const ql = q.toLowerCase();
-      const match = topics.find(t =>
-        (t.original_title || '').toLowerCase().includes(ql) ||
-        ql.split(/\s+/).some(w => w.length > 2 && (t.original_title || '').toLowerCase().includes(w))
-      ) || topics[0];
-
       const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
-      const entry = { query: q, matched_topic: match?.original_title, elapsed_sec: elapsedSec };
-      logs.push(entry);
 
-      if (!match) {
-        addMsg('Topics load nahi ho paye.', 'bot');
-        return;
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: q })
+        });
+        const data = await res.json();
+        const text = data.reply || data.error || 'Error';
+        const entry = { query: q, elapsed_sec: elapsedSec, reply: text };
+        logs.push(entry);
+
+        addMsg(
+          text.replace(/\n/g, '<br>') + `<div class="meta">Time-to-apply: ${elapsedSec}s</div>`,
+          'bot',
+          entry
+        );
+      } catch {
+        addMsg('Server se connect nahi ho paya.', 'bot');
       }
-      addMsg(
-        `<div><strong>${match.original_title}</strong></div>` +
-        `<p><strong>Summary:</strong> ${match.core_summary}</p>` +
-        `<p><strong>AI Failure Mode:</strong> ${match.failure_mode}</p>` +
-        `<p><strong>Micro-Lab:</strong> ${match.micro_lab}</p>` +
-        `<div class="meta">Time-to-apply: ${elapsedSec}s</div>`,
-        'bot',
-        entry
-      );
     }
 
     document.getElementById('form').addEventListener('submit', e => {
