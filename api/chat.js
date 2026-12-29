@@ -1,29 +1,34 @@
-export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  const { message, history = [] } = req.body || {};
-  if (!message) return res.status(400).json({ error: 'Message required' });
+async function sendPrompt(q) {
+  if (!startTime) startTime = Date.now();
+  addUserMsg(q);
+  const botDiv = createBotStreamDiv();
+  const bodyEl = botDiv.querySelector('.body');
+  const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+  const chat = document.getElementById('chat');
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return res.status(500).json({ error: 'GEMINI_API_KEY missing' });
-
-  const contents = [
-    ...history.slice(-6).map((m) => ({
-      role: m.role === 'model' ? 'model' : 'user',
-      parts: [{ text: String(m.text || '') }]
-    })),
-    { role: 'user', parts: [{ text: message }] }
-  ];
-
-  const r = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
-    {
+  try {
+    const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents })
+      body: JSON.stringify({ message: q, history })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    const text = res.ok ? (data.reply || 'No reply') : (data.error || `HTTP ${res.status}`);
+
+    bodyEl.innerHTML = formatReply(text);
+    chat.scrollTop = chat.scrollHeight;
+
+    if (res.ok) {
+      history.push({ role: 'user', text: q }, { role: 'model', text });
     }
-  );
-  const d = await r.json();
-  if (!r.ok) return res.status(r.status).json({ error: d.error?.message || 'API error' });
-  const reply = d.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || 'No reply';
-  return res.status(200).json({ reply });
+
+    const entry = { query: q, elapsed_sec: elapsedSec, reply: text };
+    logs.push(entry);
+    attachFooter(botDiv, elapsedSec, entry);
+  } catch (err) {
+    const msg = err?.message || 'Server se connect nahi ho paya.';
+    bodyEl.innerHTML = `<p>${escapeHtml(msg)}</p>`;
+    attachFooter(botDiv, elapsedSec, { query: q, error: msg });
+  }
 }
