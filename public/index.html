@@ -9,7 +9,7 @@
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
     header { padding: 14px 20px; border-bottom: 1px solid #21262d; display: flex; justify-content: space-between; align-items: center; background: #161b22; }
     .meta { font-size: 12px; color: #8b949e; }
-    #chat { flex: 1; overflow-y: auto; padding: 24px 16px; max-width: 820px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    #chat { flex: 1; overflow-y: auto; padding: 24px 16px; max-width: 860px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
     .msg { padding: 16px 18px; border-radius: 16px; max-width: 90%; line-height: 1.65; font-size: 15px; }
     .user { align-self: flex-end; background: #1f6feb; color: #fff; border-bottom-right-radius: 4px; }
     .bot { align-self: flex-start; background: #161b22; border: 1px solid #30363d; border-bottom-left-radius: 4px; }
@@ -24,32 +24,44 @@
     .chip:hover { border-color: #58a6ff; }
     .footer-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #21262d; }
     .small-btn { background: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 5px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
-    form { display: flex; gap: 10px; padding: 14px 16px; background: #161b22; border-top: 1px solid #21262d; max-width: 820px; width: 100%; margin: 0 auto; }
+    form { display: flex; gap: 10px; padding: 14px 16px; background: #161b22; border-top: 1px solid #21262d; max-width: 860px; width: 100%; margin: 0 auto; }
     input { flex: 1; padding: 12px 14px; border-radius: 12px; border: 1px solid #30363d; background: #0d1117; color: #fff; font-size: 15px; }
     button[type="submit"] { padding: 12px 20px; border-radius: 12px; border: 0; background: #2f81f7; color: #fff; font-weight: 600; cursor: pointer; }
   </style>
 </head>
 <body>
   <header>
-    <div><strong>SyllabusAI Sync</strong> <span class="meta">• OS Unit 2</span></div>
+    <div><strong>SyllabusAI Sync</strong> <span class="meta">• Any Topic</span></div>
     <div class="meta" id="timer">Timer: 0s</div>
   </header>
 
   <div id="chat">
     <div class="msg bot">
-      <p><strong>Namaste!</strong> Koi bhi OS Unit 2 topic ya sawaal likhein.</p>
+      <p><strong>Namaste!</strong> Koi bhi topic, notes, coding, ya math ka sawaal poochhein — kuch lock nahi hai.</p>
       <div class="chips" id="chips"></div>
     </div>
   </div>
 
   <form id="form">
-    <input id="input" placeholder="Yahan topic ya sawaal type karein..." autocomplete="off" required />
+    <input id="input" placeholder="Kuch bhi poochhein ya notes paste karein..." autocomplete="off" required />
     <button type="submit">Send</button>
   </form>
 
   <script>
     let startTime = null;
+    const history = [];
     const logs = [];
+    const starters = ['Sets in Math', 'CPU Scheduling', 'Python loop example', 'AI basics'];
+
+    const chipsEl = document.getElementById('chips');
+    starters.forEach((s) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = s;
+      b.onclick = () => sendPrompt(s);
+      chipsEl.appendChild(b);
+    });
 
     setInterval(() => {
       if (!startTime) return;
@@ -57,27 +69,8 @@
       document.getElementById('timer').textContent = `Timer: ${s}s`;
     }, 1000);
 
-    fetch('./os-unit2-overlay.json')
-      .then(r => r.json())
-      .then(d => {
-        const topics = Array.isArray(d) ? d : (d.topics || []);
-        const chips = document.getElementById('chips');
-        topics.forEach(t => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'chip';
-          b.textContent = t.original_title;
-          b.onclick = () => sendPrompt(t.original_title);
-          chips.appendChild(b);
-        });
-      })
-      .catch(() => {});
-
     function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function formatInline(str) {
@@ -91,7 +84,6 @@
       let html = '';
       let inUl = false;
       let inOl = false;
-
       const closeLists = () => {
         if (inUl) { html += '</ul>'; inUl = false; }
         if (inOl) { html += '</ol>'; inOl = false; }
@@ -99,17 +91,10 @@
 
       for (const line of lines) {
         const t = line.trim();
-        if (!t) {
-          closeLists();
-          continue;
-        }
-        if (/^###\s+/.test(t)) {
-          closeLists();
-          html += `<h4>${formatInline(t.replace(/^###\s+/, ''))}</h4>`;
-        } else if (/^##\s+/.test(t)) {
-          closeLists();
-          html += `<h3>${formatInline(t.replace(/^##\s+/, ''))}</h3>`;
-        } else if (/^[-*]\s+/.test(t)) {
+        if (!t) { closeLists(); continue; }
+        if (/^###\s+/.test(t)) { closeLists(); html += `<h4>${formatInline(t.replace(/^###\s+/, ''))}</h4>`; }
+        else if (/^##\s+/.test(t)) { closeLists(); html += `<h3>${formatInline(t.replace(/^##\s+/, ''))}</h3>`; }
+        else if (/^[-*]\s+/.test(t)) {
           if (inOl) { html += '</ol>'; inOl = false; }
           if (!inUl) { html += '<ul>'; inUl = true; }
           html += `<li>${formatInline(t.replace(/^[-*]\s+/, ''))}</li>`;
@@ -135,60 +120,101 @@
       chat.scrollTop = chat.scrollHeight;
     }
 
-    function addThinkingMsg() {
+    function createBotStreamDiv() {
       const chat = document.getElementById('chat');
       const div = document.createElement('div');
       div.className = 'msg bot';
-      div.innerHTML = '<span class="meta">Soch raha hoon...</span>';
+      div.innerHTML = `<div class="body"><span class="meta">Soch raha hoon...</span></div>`;
       chat.appendChild(div);
       chat.scrollTop = chat.scrollHeight;
       return div;
     }
 
-    function addBotMsg(rawText, elapsedSec, rawObj, targetDiv = null) {
-      const chat = document.getElementById('chat');
-      const div = targetDiv || document.createElement('div');
-      div.className = 'msg bot';
-      div.innerHTML =
-        `<div class="body">${formatReply(rawText)}</div>` +
-        `<div class="footer-row">` +
-          `<span class="meta">Time-to-apply: ${elapsedSec}s</span>` +
-          `<button type="button" class="small-btn">Copy Test Log</button>` +
-        `</div>`;
-
-      div.querySelector('.small-btn').onclick = (e) => {
+    function attachFooter(div, elapsedSec, rawObj) {
+      const footer = document.createElement('div');
+      footer.className = 'footer-row';
+      footer.innerHTML =
+        `<span class="meta">Time-to-apply: ${elapsedSec}s</span>` +
+        `<button type="button" class="small-btn">Copy Test Log</button>`;
+      footer.querySelector('.small-btn').onclick = (e) => {
         navigator.clipboard.writeText(JSON.stringify(rawObj, null, 2));
         e.target.textContent = 'Copied';
         setTimeout(() => (e.target.textContent = 'Copy Test Log'), 1200);
       };
-
-      if (!targetDiv) chat.appendChild(div);
-      chat.scrollTop = chat.scrollHeight;
+      div.appendChild(footer);
     }
 
     async function sendPrompt(q) {
       if (!startTime) startTime = Date.now();
       addUserMsg(q);
-      const thinking = addThinkingMsg();
+      const botDiv = createBotStreamDiv();
+      const bodyEl = botDiv.querySelector('.body');
       const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+      const chat = document.getElementById('chat');
+
+      let fullText = '';
+      let streamError = '';
 
       try {
         const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: q })
+          body: JSON.stringify({ message: q, history })
         });
-        const data = await res.json();
-        const text = data.reply || data.error || 'Error';
-        const entry = { query: q, elapsed_sec: elapsedSec, reply: text };
+
+        if (!res.ok || !res.body) {
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(errJson.error || `HTTP ${res.status}`);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() || '';
+
+          for (const frame of frames) {
+            const line = frame.split('\n').find((l) => l.startsWith('data: '));
+            if (!line) continue;
+            const payload = line.slice(6).trim();
+            if (payload === '[DONE]') continue;
+
+            const parsed = JSON.parse(payload);
+            if (parsed.error) {
+              streamError = parsed.error;
+              continue;
+            }
+            if (parsed.text) {
+              fullText += parsed.text;
+              bodyEl.innerHTML = formatReply(fullText);
+              chat.scrollTop = chat.scrollHeight;
+            }
+          }
+        }
+
+        if (streamError && !fullText) {
+          bodyEl.innerHTML = `<p>${escapeHtml(streamError)}</p>`;
+        } else {
+          history.push({ role: 'user', text: q }, { role: 'model', text: fullText });
+        }
+
+        const entry = { query: q, elapsed_sec: elapsedSec, reply: fullText || streamError };
         logs.push(entry);
-        addBotMsg(text, elapsedSec, entry, thinking);
-      } catch {
-        addBotMsg('Server se connect nahi ho paya.', elapsedSec, { query: q, error: true }, thinking);
+        attachFooter(botDiv, elapsedSec, entry);
+      } catch (err) {
+        const msg = err?.message || 'Server se connect nahi ho paya.';
+        bodyEl.innerHTML = `<p>${escapeHtml(msg)}</p>`;
+        attachFooter(botDiv, elapsedSec, { query: q, error: msg });
       }
     }
 
-    document.getElementById('form').addEventListener('submit', e => {
+    document.getElementById('form').addEventListener('submit', (e) => {
       e.preventDefault();
       const inp = document.getElementById('input');
       const q = inp.value.trim();
