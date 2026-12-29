@@ -15,7 +15,7 @@
   <h1>SyllabusAI Sync — OS Unit 2</h1>
   <div id="app">Loading...</div>
   <script>
-    fetch('../outputs/os-unit2-overlay.json')
+    fetch('./os-unit2-overlay.json')
       .then(r => r.json())
       .then(d => {
         const list = Array.isArray(d) ? d : (d.topics || []);
